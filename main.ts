@@ -1,25 +1,26 @@
-// Cava Sake Town, an open world night stroll through a lantern lit sake town.
-// This entrypoint copies the playable game and its screenshots into the
-// output folder, then builds the make.fun dossier beside them.
-// Try it locally with MAKEFUN_OUTPUT_DIR=out node main.ts
+// Night falls on Cava Sake Town and the lanterns come on.
+// Wander the little open world, gather five glowing cups,
+// then meet Cava at the festival gate for confetti.
+// This file stages the game for the make.fun dossier.
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier, DossierError } from './vendor/makefun-game.ts';
 
-const root = dirname(fileURLToPath(import.meta.url));
-const output = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const here = dirname(fileURLToPath(import.meta.url));
+const destination = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
-mkdirSync(output, { recursive: true });
-for (const folder of ['game', 'screenshots']) {
-  const source = join(root, folder);
-  if (existsSync(source)) {
-    cpSync(source, join(output, folder), { recursive: true });
+mkdirSync(destination, { recursive: true });
+
+for (const name of ['game', 'screenshots']) {
+  const origin = join(here, name);
+  if (existsSync(origin)) {
+    cpSync(origin, join(destination, name), { recursive: true });
   }
 }
 
-const limits = {
+const caps = {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },
   game_max_files: 993,
@@ -28,14 +29,14 @@ const limits = {
 };
 
 try {
-  const dossier = buildDossier(output, limits);
-  writeFileSync(join(output, 'dossier.json'), dossier);
-  console.log('Cava Sake Town dossier written to', output);
-} catch (error) {
-  if (error instanceof DossierError) {
-    console.error('dossier problem:', error.message);
+  const text = buildDossier(destination, caps);
+  writeFileSync(join(destination, 'dossier.json'), text);
+  console.log('festival dossier ready:', destination);
+} catch (problem) {
+  if (problem instanceof DossierError) {
+    console.error('could not build dossier:', problem.message);
     process.exitCode = 1;
   } else {
-    throw error;
+    throw problem;
   }
 }
